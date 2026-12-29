@@ -71,6 +71,18 @@ textarea:focus{outline:none;border-color:var(--gold);background:#fffdf8}
 .essaybox{border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px;background:#fbfaf7}
 .essaybox .eq{font-size:14px;font-weight:700;line-height:1.7;margin-bottom:8px}
 .essaybox .ea{font-size:14.5px;line-height:1.9;white-space:pre-wrap;color:#2a3550}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(40px,1fr));gap:8px;margin:6px 0 14px;max-height:260px;overflow-y:auto;padding:2px}
+.cell{
+  aspect-ratio:1/1;border-radius:11px;border:1.5px solid var(--line);background:#fffdf7;
+  color:var(--ink);font-family:inherit;font-weight:700;font-size:13.5px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;padding:0
+}
+.cell.done{background:var(--gold-soft);border-color:var(--gold);color:#7a5a24}
+.cell.cur{background:var(--brown);border-color:var(--brown);color:#fdf8ef}
+.mini{background:#fffdf7;border:1.5px solid #d9c9ab;color:var(--brown);border-radius:12px;
+  font-family:inherit;font-weight:700;font-size:13px;padding:8px 14px;cursor:pointer}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
 footer{text-align:center;font-size:11.5px;color:#e0cba9;margin-top:18px}
 </style>
 </head>
@@ -93,6 +105,8 @@ footer{text-align:center;font-size:11.5px;color:#e0cba9;margin-top:18px}
   <div id="quiz" class="card hidden">
     <div class="bar"><i id="pbar"></i></div>
     <div class="meta"><span id="counter"></span><span id="pct"></span></div>
+    <div class="row"><button class="mini" onclick="toggleGrid()">اختار سؤال</button><span id="answeredLbl" style="font-size:12.5px;color:var(--muted)"></span></div>
+    <div id="grid" class="grid hidden"></div>
     <h2 id="qtext"></h2>
     <div class="opts" id="opts"></div>
     <div class="nav">
@@ -104,6 +118,8 @@ footer{text-align:center;font-size:11.5px;color:#e0cba9;margin-top:18px}
   <div id="essay" class="card hidden">
     <div class="bar"><i id="ebar"></i></div>
     <div class="meta"><span id="ecounter"></span><span>الجزء المقالي</span></div>
+    <div class="row"><button class="mini" onclick="toggleEGrid()">اختار سؤال مقالي</button><span></span></div>
+    <div id="egrid" class="grid hidden"></div>
     <h2 id="etext"></h2>
     <textarea id="earea" placeholder="اكتب إجابتك هنا..."></textarea>
     <div class="hint">إجابتك بتتحفظ تلقائيًا على جهازك.</div>
@@ -184,7 +200,36 @@ function renderQ(){
   $('prevBtn').disabled = state.i===0;
   $('nextBtn').textContent = state.i===Q.length-1 ? 'للأسئلة المقالية' : 'التالي';
   $('nextBtn').disabled = state.ans[state.i]===null;
+  if(gridOpen) renderGrid(); else { let d=0; state.ans.forEach(function(a){ if(a!==null) d++; }); $('answeredLbl').textContent='جاوبت '+d+' من '+Q.length; }
 }
+
+let gridOpen=false, egridOpen=false;
+function renderGrid(){
+  const box=$('grid'); box.innerHTML='';
+  let done=0;
+  Q.forEach(function(q,idx){
+    const b=document.createElement('button');
+    b.className='cell'+(state.ans[idx]!==null?' done':'')+(idx===state.i?' cur':'');
+    b.textContent=idx+1;
+    if(state.ans[idx]!==null) done++;
+    b.onclick=function(){ state.i=idx; save(); renderQ(); };
+    box.appendChild(b);
+  });
+  $('answeredLbl').textContent='جاوبت '+done+' من '+Q.length;
+}
+function toggleGrid(){ gridOpen=!gridOpen; $('grid').classList.toggle('hidden',!gridOpen); if(gridOpen) renderGrid(); }
+function renderEGrid(){
+  const box=$('egrid'); box.innerHTML='';
+  E.forEach(function(q,idx){
+    const b=document.createElement('button');
+    b.className='cell'+((state.essays[idx]||'').trim()?' done':'')+(idx===state.ei?' cur':'');
+    b.textContent=idx+1;
+    b.onclick=function(){ state.essays[state.ei]=$('earea').value; state.ei=idx; save(); renderEssay(); };
+    box.appendChild(b);
+  });
+}
+function toggleEGrid(){ egridOpen=!egridOpen; $('egrid').classList.toggle('hidden',!egridOpen); if(egridOpen) renderEGrid(); }
+
 function next(){
   if(state.ans[state.i]===null) return;
   if(state.i<Q.length-1){ state.i++; save(); renderQ(); }
@@ -199,6 +244,7 @@ function renderEssay(){
   $('earea').value=state.essays[state.ei]||'';
   $('enext').textContent = state.ei===E.length-1 ? 'شوف النتيجة' : 'التالي';
   $('earea').oninput=function(){ state.essays[state.ei]=$('earea').value; save(); };
+  if(egridOpen) renderEGrid();
 }
 function nextEssay(){
   state.essays[state.ei]=$('earea').value; save();
