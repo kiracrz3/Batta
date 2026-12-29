@@ -83,6 +83,10 @@ textarea:focus{outline:none;border-color:var(--gold);background:#fffdf8}
 .mini{background:#fffdf7;border:1.5px solid #d9c9ab;color:var(--brown);border-radius:12px;
   font-family:inherit;font-weight:700;font-size:13px;padding:8px 14px;cursor:pointer}
 .row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.tabs{display:flex;gap:8px;margin-bottom:14px}
+.tab{flex:1;padding:10px 8px;border-radius:12px;border:1.5px solid #d9c9ab;background:#fffdf7;color:var(--brown);
+  font-family:inherit;font-weight:700;font-size:13.5px;cursor:pointer;transition:.15s ease}
+.tab.on{background:var(--brown);color:#fdf8ef;border-color:var(--brown)}
 footer{text-align:center;font-size:11.5px;color:#e0cba9;margin-top:18px}
 </style>
 </head>
@@ -103,6 +107,7 @@ footer{text-align:center;font-size:11.5px;color:#e0cba9;margin-top:18px}
   </div>
 
   <div id="quiz" class="card hidden">
+    <div class="tabs"><button class="tab on" id="tabMcq" onclick="goSection('mcq')">الاختياري</button><button class="tab" id="tabEssayQ" onclick="goSection('essay')">المقالي</button></div>
     <div class="bar"><i id="pbar"></i></div>
     <div class="meta"><span id="counter"></span><span id="pct"></span></div>
     <div class="row"><button class="mini" onclick="toggleGrid()">اختار سؤال</button><span id="answeredLbl" style="font-size:12.5px;color:var(--muted)"></span></div>
@@ -116,6 +121,7 @@ footer{text-align:center;font-size:11.5px;color:#e0cba9;margin-top:18px}
   </div>
 
   <div id="essay" class="card hidden">
+    <div class="tabs"><button class="tab" id="tabMcqE" onclick="goSection('mcq')">الاختياري</button><button class="tab on" id="tabEssayE" onclick="goSection('essay')">المقالي</button></div>
     <div class="bar"><i id="ebar"></i></div>
     <div class="meta"><span id="ecounter"></span><span>الجزء المقالي</span></div>
     <div class="row"><button class="mini" onclick="toggleEGrid()">اختار سؤال مقالي</button><span></span></div>
@@ -188,13 +194,7 @@ function renderQ(){
     const b=document.createElement('button');
     b.className='opt'+(state.ans[state.i]===idx?' sel':'');
     b.innerHTML='<span class="ltr">'+letters[idx]+'</span><span>'+opt+'</span>';
-    b.onclick=function(){
-      state.ans[state.i]=idx; save(); renderQ();
-      setTimeout(function(){
-        if(state.i<Q.length-1){ state.i++; save(); renderQ(); }
-        else { renderEssay(); show('essay'); }
-      },180);
-    };
+    b.onclick=function(){ state.ans[state.i]=idx; save(); renderQ(); };
     box.appendChild(b);
   });
   $('prevBtn').disabled = state.i===0;
@@ -230,6 +230,10 @@ function renderEGrid(){
 }
 function toggleEGrid(){ egridOpen=!egridOpen; $('egrid').classList.toggle('hidden',!egridOpen); if(egridOpen) renderEGrid(); }
 
+function goSection(which){
+  if(which==='essay'){ state.essays[state.ei]=$('earea').value||state.essays[state.ei]; save(); renderEssay(); show('essay'); }
+  else { renderQ(); show('quiz'); }
+}
 function next(){
   if(state.ans[state.i]===null) return;
   if(state.i<Q.length-1){ state.i++; save(); renderQ(); }
